@@ -1,0 +1,12 @@
+# Python runtime and local state
+__pycache__/
+*.py[cod]
+.python_packages/
+*.log
+.env
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

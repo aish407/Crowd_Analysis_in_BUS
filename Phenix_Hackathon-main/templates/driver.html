@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Driver Bus Panel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --primary: #6B21E8;
+    --primary-light: #F3EEFF;
+    --primary-mid: #D8BFFF;
+    --primary-dark: #5018C0;
+    --bg: #FAF8FF;
+    --surface: #FFFFFF;
+    --surface-2: #F3EEFF;
+    --border: #E4D8FF;
+    --text-1: #1A0A35;
+    --text-2: #4A3870;
+    --text-3: #9B89C4;
+    --green: #16A05A;
+    --green-bg: #EDFAF4;
+    --green-border: #B2EECF;
+    --yellow: #D48B00;
+    --yellow-bg: #FEF9EC;
+    --yellow-border: #F5D97E;
+    --red: #D63118;
+    --red-bg: #FEF0EE;
+    --red-border: #FCCAC3;
+    --shadow-sm: 0 1px 4px rgba(107,33,232,0.08);
+    --shadow-md: 0 4px 16px rgba(107,33,232,0.12);
+    --radius: 14px;
+    --radius-sm: 10px;
+    --nav-h: 56px;
+    --tab-h: 60px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    width: 100%;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text-1);
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ── NAVBAR ── */
+  .navbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: var(--nav-h);
+    background: var(--surface);
+    border-bottom: 1.5px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    z-index: 900;
+  }
+
+  .nav-brand { display: flex; align-items: center; gap: 9px; }
+  .nav-bus-icon {
+    width: 32px; height: 32px;
+    background: var(--primary);
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    box-shadow: 0 2px 8px rgba(107,33,232,0.3);
+  }
+  .nav-title { font-size: 14px; font-weight: 700; color: var(--text-1); }
+  .nav-subtitle { font-size: 10px; color: var(--text-3); }
+
+  .nav-right { display: flex; align-items: center; gap: 8px; }
+
+  .live-badge {
+    display: flex; align-items: center; gap: 5px;
+    background: var(--green-bg);
+    border: 1px solid var(--green-border);
+    border-radius: 20px;
+    padding: 4px 10px;
+  }
+  .live-dot {
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.5;transform:scale(0.8);} }
+  .live-text { font-size: 10px; font-weight: 700; color: var(--green); font-family: 'Space Mono', monospace; }
+
+  .nav-bus-badge {
+    background: var(--primary-light);
+    border: 1.5px solid var(--primary-mid);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 11px; font-weight: 700;
+    color: var(--primary);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ── MAIN SCROLL AREA ── */
+  .scroll-area {
+    position: fixed;
+    top: var(--nav-h);
+    bottom: var(--tab-h);
+    left: 0; right: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* ── TAB PAGES ── */
+  .tab-page { display: none; padding: 16px; flex-direction: column; gap: 14px; }
+  .tab-page.active { display: flex; }
+
+  /* ── BOTTOM TAB BAR ── */
+  .tab-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: var(--tab-h);
+    background: var(--surface);
+    border-top: 1.5px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    z-index: 900;
+    box-shadow: 0 -2px 12px rgba(107,33,232,0.08);
+  }
+
+  .tab-btn {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 3px;
+    background: none; border: none;
+    cursor: pointer;
+    transition: all 0.18s;
+    padding: 8px 0;
+    font-family: 'DM Sans', sans-serif;
+    position: relative;
+  }
+
+  .tab-btn .tab-icon { font-size: 20px; transition: transform 0.18s; }
+  .tab-btn .tab-label { font-size: 10px; font-weight: 600; color: var(--text-3); letter-spacing: 0.3px; }
+
+  .tab-btn.active .tab-label { color: var(--primary); }
+  .tab-btn.active .tab-icon { transform: translateY(-2px); }
+  .tab-btn.active::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 25%; right: 25%;
+    height: 3px;
+    background: var(--primary);
+    border-radius: 0 0 3px 3px;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .card-header {
+    padding: 13px 15px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-header-left { display: flex; align-items: center; gap: 9px; }
+  .card-icon {
+    width: 32px; height: 32px;
+    background: var(--primary-light);
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+  }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--text-1); }
+  .card-sub { font-size: 10px; color: var(--text-3); margin-top: 1px; }
+  .card-body { padding: 15px; }
+
+  /* ── PILL BADGES ── */
+  .pill {
+    font-size: 10px; font-weight: 700; padding: 3px 9px;
+    border-radius: 20px; letter-spacing: 0.3px;
+  }
+  .pill-waiting { background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--yellow-border); }
+  .pill-active  { background: var(--green-bg);  color: var(--green);  border: 1px solid var(--green-border); }
+  .pill-offline { background: var(--surface-2); color: var(--text-3); border: 1px solid var(--border); }
+
+  /* ── INPUT ── */
+  .input-wrap { position: relative; }
+  .input-wrap .icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 14px; pointer-events: none; }
+  .input-wrap input {
+    width: 100%; padding: 11px 12px 11px 36px;
+    background: var(--surface-2); border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px; font-family: 'DM Sans', sans-serif; color: var(--text-1);
+    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    -webkit-appearance: none;
+  }
+  .input-wrap input:focus { border-color: var(--primary); background: white; box-shadow: 0 0 0 3px rgba(107,33,232,0.10); }
+  .input-wrap input::placeholder { color: var(--text-3); }
+
+  /* ── BUTTONS ── */
+  .btn {
+    width: 100%; padding: 13px 16px;
+    border: none; border-radius: var(--radius-sm);
+    font-size: 14px; font-weight: 600; font-family: 'DM Sans', sans-serif;
+    cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    -webkit-appearance: none;
+    touch-action: manipulation;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--primary); color: white; box-shadow: 0 3px 10px rgba(107,33,232,0.25); }
+  .btn-primary:active { background: var(--primary-dark); }
+  .btn-secondary { background: var(--primary-light); color: var(--primary); border: 1.5px solid var(--primary-mid); }
+  .btn-danger { background: var(--red); color: white; box-shadow: 0 3px 10px rgba(214,49,24,0.25); }
+  .video-upload { display:block; width:100%; padding:12px; background:var(--surface-2); border:1.5px dashed var(--primary-mid); border-radius:var(--radius-sm); color:var(--primary); font-size:13px; font-weight:600; text-align:center; cursor:pointer; }
+  .video-upload input { display:none; }
+  .upload-hint { font-size:11px; color:var(--text-3); text-align:center; }
+
+  /* ── GPS COORD GRID ── */
+  .coord-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .coord-item { background: var(--surface-2); border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .coord-item .c-label { font-size: 10px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .coord-item .c-value { font-size: 13px; font-weight: 700; color: var(--text-1); font-family: 'Space Mono', monospace; }
+
+  /* ── STAT CARDS ── */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-card {
+    background: var(--surface-2); border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px;
+    display: flex; flex-direction: column; gap: 4px;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .stat-card .s-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-3); }
+  .stat-card .s-value { font-size: 28px; font-weight: 700; font-family: 'Space Mono', monospace; color: var(--text-1); line-height: 1.1; }
+  .stat-card .s-sub { font-size: 11px; color: var(--text-3); }
+  .stat-card.green { background: var(--green-bg); border-color: var(--green-border); }
+  .stat-card.green .s-value { color: var(--green); }
+  .stat-card.yellow { background: var(--yellow-bg); border-color: var(--yellow-border); }
+  .stat-card.yellow .s-value { color: var(--yellow); }
+  .stat-card.red { background: var(--red-bg); border-color: var(--red-border); }
+  .stat-card.red .s-value { color: var(--red); }
+
+  /* ── VIDEO ── */
+  .video-wrap {
+    background: #0d0d1a;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    aspect-ratio: 4/3;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .video-wrap video { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .video-wrap video.active { display: block; }
+  .detection-overlay { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .camera-hud { position:absolute; left:10px; right:10px; top:10px; display:flex; justify-content:space-between; color:#fff; font:700 10px 'Space Mono',monospace; text-shadow:0 1px 3px #000; }
+  .camera-hud span { background:rgba(0,0,0,.58); padding:5px 7px; border-radius:5px; }
+  .video-placeholder { display: flex; flex-direction: column; align-items: center; gap: 8px; color: #555; }
+  .video-placeholder .ph-icon { font-size: 40px; opacity: 0.4; }
+  .video-placeholder .ph-text { font-size: 12px; }
+
+  /* ── CROWD RESULT BAR ── */
+  .crowd-bar-track { height: 10px; background: var(--surface-2); border-radius: 20px; overflow: hidden; margin-top: 10px; }
+  .crowd-bar-fill { height: 100%; border-radius: 20px; transition: width 0.6s cubic-bezier(0.4,0,0.2,1), background 0.4s; width: 0%; background: var(--primary); }
+
+  /* ── SESSION ROW ── */
+  .session-row {
+    display: flex; gap: 10px;
+  }
+  .session-item {
+    flex: 1; background: var(--surface-2); border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .session-item .si-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-3); }
+  .session-item .si-value { font-size: 22px; font-weight: 700; font-family: 'Space Mono', monospace; color: var(--primary); }
+
+  /* ── RESULT ROW ── */
+  .result-toast {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 14px;
+    font-size: 13px; font-weight: 600; color: var(--text-2);
+    transition: all 0.3s;
+  }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--text-3); margin-bottom: 6px;
+  }
+
+  .gap-8 { display: flex; flex-direction: column; gap: 8px; }
+  .route-input-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .route-save { margin-top:8px; padding:10px 12px; font-size:12px; }
+  .route-status { margin-top:7px; color:var(--text-3); font-size:11px; }
+  @media (max-width: 460px) { .route-input-grid { grid-template-columns:1fr; } }
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="nav-bus-icon">🚌</div>
+    <div>
+      <div class="nav-title">Driver Panel</div>
+      <div class="nav-subtitle">SmartBus Track</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      <span class="live-text">LIVE</span>
+    </div>
+    <div class="nav-bus-badge" id="navBusNo">21A</div>
+  </div>
+</nav>
+
+<!-- SCROLL AREA -->
+<div class="scroll-area">
+
+  <!-- ── TAB 1: GPS ── -->
+  <div class="tab-page active" id="tab-gps">
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-icon">🔢</div>
+          <div>
+            <div class="card-title">Bus Identity</div>
+            <div class="card-sub">Enter your bus number</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="input-wrap">
+          <span class="icon">🚌</span>
+          <input type="text" id="busNo" placeholder="Bus Number (e.g. 21A)" value="21A" oninput="updateBusLabel()">
+        </div>
+        <div class="route-input-grid">
+          <div class="input-wrap"><span class="icon">📍</span><input type="text" id="routeStart" placeholder="Route start (e.g. Tambaram)"></div>
+          <div class="input-wrap"><span class="icon">🏁</span><input type="text" id="routeDestination" placeholder="Destination (e.g. Kilambakkam)"></div>
+        </div>
+        <button class="btn btn-secondary route-save" onclick="registerDriverRoute()">🗺 Save Route for Recommendations</button>
+        <div class="route-status" id="routeStatus">Save the same start and destination for every bus on this route.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-icon">📡</div>
+          <div>
+            <div class="card-title">GPS Tracking</div>
+            <div class="card-sub">Live location broadcast</div>
+          </div>
+        </div>
+        <span class="pill pill-waiting" id="gpsPill">WAITING</span>
+      </div>
+      <div class="card-body gap-8">
+        <div class="coord-grid">
+          <div class="coord-item">
+            <div class="c-label">Latitude</div>
+            <div class="c-value" id="latVal">—</div>
+          </div>
+          <div class="coord-item">
+            <div class="c-label">Longitude</div>
+            <div class="c-value" id="lonVal">—</div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="startTracking()">📡 Start GPS Tracking</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-icon">📊</div>
+          <div>
+            <div class="card-title">Session Stats</div>
+            <div class="card-sub">Current tracking session</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="session-row">
+          <div class="session-item">
+            <div class="si-label">GPS Updates</div>
+            <div class="si-value" id="gpsCount">0</div>
+          </div>
+          <div class="session-item">
+            <div class="si-label">Total Scans</div>
+            <div class="si-value" id="scanCount">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── TAB 2: CAMERA ── -->
+  <div class="tab-page" id="tab-camera">
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-icon">📷</div>
+          <div>
+            <div class="card-title">Counter Control</div>
+            <div class="card-sub">Start/stop backend counting</div>
+          </div>
+        </div>
+        <span class="pill pill-offline" id="camPill">OFFLINE</span>
+      </div>
+      <div class="card-body gap-8">
+        <div class="video-wrap" id="videoWrap">
+          <video id="cameraVideo" playsinline muted></video>
+          <canvas class="detection-overlay" id="detectionOverlay"></canvas>
+          <div class="camera-hud"><span id="cameraSource">CAMERA OFF</span><span id="cameraCount">0 PERSONS</span></div>
+          <div class="video-placeholder" id="cameraPlaceholder"><div class="ph-icon">📷</div><div class="ph-text">Start counting to show the live camera</div></div>
+        </div>
+        <button class="btn btn-secondary" onclick="startCamera()">▶ Start Counting</button>
+        <label class="video-upload">📁 Upload a bus video for analysis
+          <input id="videoUpload" type="file" accept="video/*" onchange="analyseUploadedVideo(event)">
+        </label>
+        <div class="upload-hint" id="uploadHint">Video is analysed frame-by-frame with the same stable IDs and occlusion handling.</div>
+        <button class="btn btn-danger" onclick="stopCamera()">⏹ Stop Counting</button>
+      </div>
+    </div>
+
+    <div class="result-toast" id="resultToast">
+      <span>📊</span>
+      <span id="resultText">Counter idle. Press Start Counting to begin.</span>
+    </div>
+
+  </div>
+
+  <!-- ── TAB 3: CROWD ── -->
+  <div class="tab-page" id="tab-crowd">
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-icon">👥</div>
+          <div>
+            <div class="card-title">Passenger Count</div>
+            <div class="card-sub">Live backend passenger counting</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body gap-8">
+        <div class="stat-grid">
+          <div class="stat-card" id="countCard">
+            <div class="s-label">Passengers</div>
+            <div class="s-value" id="countValue">—</div>
+            <div class="s-sub">Detected</div>
+          </div>
+          <div class="stat-card" id="scansCard">
+            <div class="s-label">Scans</div>
+            <div class="s-value" id="scanCount2">0</div>
+            <div class="s-sub">This session</div>
+          </div>
+        </div>
+
+        <div class="card" style="box-shadow:none;">
+          <div class="card-body">
+            <div class="section-label">Crowd Level</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span id="crowdValue" style="font-size:18px;font-weight:700;color:var(--text-1);">Waiting…</span>
+              <span class="pill pill-waiting" id="crowdPill">—</span>
+            </div>
+            <div class="crowd-bar-track">
+              <div class="crowd-bar-fill" id="crowdBar"></div>
+            </div>
+            <div style="font-size:12px;color:var(--text-3);margin-top:8px;" id="crowdHint">Start camera to begin live counting.</div>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card green">
+            <div class="s-label">GPS Sent</div>
+            <div class="s-value" id="gpsCount2">0</div>
+            <div class="s-sub">Updates</div>
+          </div>
+          <div class="stat-card" id="lastCountCard">
+            <div class="s-label">Last Count</div>
+            <div class="s-value" id="lastCount">—</div>
+            <div class="s-sub">Passengers</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- BOTTOM TAB BAR -->
+<nav class="tab-bar">
+  <button class="tab-btn active" id="btn-gps" onclick="switchTab('gps')">
+    <span class="tab-icon">📡</span>
+    <span class="tab-label">GPS</span>
+  </button>
+  <button class="tab-btn" id="btn-camera" onclick="switchTab('camera')">
+    <span class="tab-icon">📷</span>
+    <span class="tab-label">Camera</span>
+  </button>
+  <button class="tab-btn" id="btn-crowd" onclick="switchTab('crowd')">
+    <span class="tab-icon">👥</span>
+    <span class="tab-label">Crowd</span>
+  </button>
+</nav>
+
+<script>
+  /* ── TAB SWITCHING ── */
+  function switchTab(name){
+    document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-'+name).classList.add('active');
+    document.getElementById('btn-'+name).classList.add('active');
+  }
+
+  /* ── BUS LABEL ── */
+  function updateBusLabel(){
+    const v = document.getElementById("busNo").value || "—";
+    document.getElementById("navBusNo").textContent = v;
+  }
+
+  async function registerDriverRoute(){
+    const busNo = document.getElementById("busNo").value.trim();
+    const start = document.getElementById("routeStart").value.trim();
+    const destination = document.getElementById("routeDestination").value.trim();
+    const status = document.getElementById("routeStatus");
+    if (!busNo || !start || !destination) {
+      status.textContent = "Enter the bus number, route start, and destination first.";
+      return false;
+    }
+    try {
+      const response = await fetch("/register_driver_bus", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({bus_no: busNo, start, destination})
+      });
+      const data = await response.json();
+      if (!response.ok || data.error) throw new Error(data.error || "Route could not be saved.");
+      status.textContent = `✓ Route saved: ${data.start} → ${data.destination}`;
+      status.style.color = "var(--green)";
+      return true;
+    } catch (error) {
+      status.textContent = "Route save failed: " + error.message;
+      status.style.color = "var(--red)";
+      return false;
+    }
+  }
+
+  let gpsUpdates = 0;
+  let scansDone  = 0;
+  let captureInterval = null;
+  let videoStream = null;
+  let videoEl = null;
+  let yoloRequestInFlight = false;
+  let processingActive = false;
+  let sourceMode = null;
+  let uploadedVideoUrl = null;
+
+  /* ── GPS ── */
+  function startTracking(){
+    const busNo = document.getElementById("busNo").value;
+    if(!navigator.geolocation){ alert("GPS not supported"); return; }
+
+    const pill = document.getElementById("gpsPill");
+    pill.textContent = "ACTIVE";
+    pill.className = "pill pill-active";
+
+    navigator.geolocation.watchPosition((pos) => {
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      document.getElementById("latVal").textContent  = lat.toFixed(5);
+      document.getElementById("lonVal").textContent  = lon.toFixed(5);
+      gpsUpdates++;
+      document.getElementById("gpsCount").textContent  = gpsUpdates;
+      document.getElementById("gpsCount2").textContent = gpsUpdates;
+
+      fetch("/update_location", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({bus_no: busNo, lat, lon})
+      }).catch(() => {});
+
+    }, () => {}, { enableHighAccuracy: true });
+  }
+
+  /* ── CAMERA / YOLO ── */
+  async function startCamera(){
+    const busNo = document.getElementById("busNo").value || "unknown";
+    if (videoStream) return;
+    if (processingActive) await stopCamera(true);
+    if (videoEl && sourceMode === "upload") await stopCamera(true);
+
+    try {
+      await registerDriverRoute();
+      // Open rear camera
+      videoStream = await navigator.mediaDevices.getUserMedia({
+  video: {
+    facingMode: { ideal: "environment" },
+    width: { ideal: 1280 },
+    height: { ideal: 720 }
+  }
+});
+      // The visible preview is also the source used to capture frames.
+      videoEl = document.getElementById("cameraVideo");
+      videoEl.srcObject = videoStream;
+      videoEl.setAttribute("playsinline", true); // needed on iOS
+      videoEl.muted = true;
+      await videoEl.play();
+      videoEl.classList.add("active");
+      document.getElementById("cameraPlaceholder").style.display = "none";
+      document.getElementById("cameraSource").textContent = "● LIVE CAMERA";
+      sourceMode = "camera";
+      processingActive = true;
+      await fetch("/start_count", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({bus_no: busNo})
+      }).catch(() => {});
+
+      const pill = document.getElementById("camPill");
+      pill.textContent = "LIVE";
+      pill.className = "pill pill-active";
+      document.getElementById("resultText").textContent = "Camera active — detecting people live…";
+
+      // Send consecutive frames so the tracker can keep IDs stable.
+      await new Promise(resolve => setTimeout(resolve, 500)); // let camera warm up
+      startLiveFrameLoop(busNo);
+
+    } catch (err) {
+      document.getElementById("resultText").textContent = "Camera error: " + err.message;
+    }
+  }
+
+  function startLiveFrameLoop(busNo){
+    const captureNext = async () => {
+      if (!processingActive || sourceMode !== "camera") return;
+      await sendFrameToYOLO(busNo);
+      if (processingActive && sourceMode === "camera") {
+        captureInterval = setTimeout(captureNext, 350);
+      }
+    };
+    captureNext();
+  }
+
+  function waitForVideoEvent(video, eventName){
+    return new Promise(resolve => video.addEventListener(eventName, resolve, { once:true }));
+  }
+
+  async function analyseUploadedVideo(event){
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("video/")) {
+      document.getElementById("resultText").textContent = "Please choose a video file.";
+      return;
+    }
+
+    if (processingActive) await stopCamera(true);
+    const busNo = document.getElementById("busNo").value || "unknown";
+    if (uploadedVideoUrl) URL.revokeObjectURL(uploadedVideoUrl);
+    uploadedVideoUrl = URL.createObjectURL(file);
+    videoEl = document.getElementById("cameraVideo");
+    videoEl.srcObject = null;
+    videoEl.src = uploadedVideoUrl;
+    videoEl.muted = true;
+    videoEl.controls = true;
+    videoEl.classList.add("active");
+    document.getElementById("cameraPlaceholder").style.display = "none";
+    document.getElementById("cameraSource").textContent = "● VIDEO ANALYSIS";
+    document.getElementById("uploadHint").textContent = `Analysing: ${file.name}`;
+
+    try {
+      await registerDriverRoute();
+      await waitForVideoEvent(videoEl, "loadedmetadata");
+      videoEl.pause();
+      sourceMode = "upload";
+      processingActive = true;
+      scansDone = 0;
+      await fetch("/start_count", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({bus_no: busNo})
+      });
+      const pill = document.getElementById("camPill");
+      pill.textContent = "ANALYSING";
+      pill.className = "pill pill-active";
+      document.getElementById("resultText").textContent = "Video uploaded — analysing people and occlusions…";
+      await processUploadedVideo(busNo);
+    } catch (err) {
+      processingActive = false;
+      document.getElementById("resultText").textContent = "Video error: " + err.message;
+    }
+  }
+
+  async function processUploadedVideo(busNo){
+    // Seek through every fifth of a second in order.  This avoids skipping
+    // frames when YOLO is slower than video playback and keeps IDs reliable.
+    const stepSeconds = 0.2;
+    while (processingActive && sourceMode === "upload" && videoEl.currentTime < videoEl.duration) {
+      await sendFrameToYOLO(busNo);
+      if (!processingActive || sourceMode !== "upload") break;
+      const nextTime = Math.min(videoEl.duration, videoEl.currentTime + stepSeconds);
+      if (nextTime >= videoEl.duration) break;
+      const seeked = waitForVideoEvent(videoEl, "seeked");
+      videoEl.currentTime = nextTime;
+      await seeked;
+    }
+    if (processingActive && sourceMode === "upload") {
+      processingActive = false;
+      document.getElementById("camPill").textContent = "COMPLETE";
+      document.getElementById("resultText").textContent = "Video analysis complete. The last tracked frame remains visible.";
+      document.getElementById("uploadHint").textContent = "Choose another video to start a new analysis.";
+    }
+  }
+
+  async function sendFrameToYOLO(busNo) {
+  if (!videoEl || yoloRequestInFlight || videoEl.readyState < 2) return;
+  yoloRequestInFlight = true;
+
+  return new Promise((resolve) => {
+    const canvas = document.createElement("canvas");
+    canvas.width  = videoEl.videoWidth  || 640;
+    canvas.height = videoEl.videoHeight || 480;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob(async (blob) => {
+      if (!blob) {
+        document.getElementById("resultText").textContent = "❌ Failed to capture frame.";
+        yoloRequestInFlight = false;
+        resolve();
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("image", blob, "frame.jpg");
+      formData.append("bus_no", busNo);
+
+      try {
+        const res = await fetch("/update_occupancy", { method: "POST", body: formData });
+
+        const contentType = res.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+          const text = await res.text();
+          document.getElementById("resultText").textContent = "❌ Server error: " + text.substring(0, 120);
+          yoloRequestInFlight = false;
+          resolve();
+          return;
+        }
+
+        const data = await res.json();
+
+        if (data.error) {
+          document.getElementById("resultText").textContent = "❌ Backend error: " + data.error;
+          yoloRequestInFlight = false;
+          resolve();
+          return;
+        }
+
+        scansDone++;
+        syncCountUI({ count: data.passenger_count, status: data.status });
+        drawDetections(data.boxes || []);
+        document.getElementById("cameraCount").textContent = `${data.passenger_count} TRACKED${data.occluded_count ? ` · ${data.occluded_count} OCCLUDED` : ''}`;
+        document.getElementById("resultText").textContent =
+          `✅ ${data.passenger_count} tracked passenger(s) — ${data.status}${data.occluded_count ? ` (${data.occluded_count} temporarily occluded)` : ''}`;
+
+      } catch (e) {
+        document.getElementById("resultText").textContent = "❌ Fetch error: " + e.message;
+      }
+
+      yoloRequestInFlight = false;
+      resolve();
+    }, "image/jpeg", 0.95);
+  });
+}
+
+  async function stopCamera(silent = false){
+    // Stop frame capture
+    processingActive = false;
+    if (captureInterval) { clearTimeout(captureInterval); captureInterval = null; }
+
+    // Stop webcam stream
+    if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
+    if (videoEl) {
+      videoEl.pause();
+      videoEl.srcObject = null;
+      videoEl.removeAttribute("src");
+      videoEl.controls = false;
+      videoEl.classList.remove("active");
+      videoEl.load();
+    }
+    videoEl = null;
+    sourceMode = null;
+    if (uploadedVideoUrl) { URL.revokeObjectURL(uploadedVideoUrl); uploadedVideoUrl = null; }
+    yoloRequestInFlight = false;
+    clearDetections();
+    document.getElementById("cameraPlaceholder").style.display = "flex";
+    document.getElementById("cameraSource").textContent = "CAMERA OFF";
+    document.getElementById("cameraCount").textContent = "0 PERSONS";
+
+    await fetch("/stop_count", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({bus_no: document.getElementById("busNo").value || "unknown"})
+    }).catch(() => {});
+
+    const pill = document.getElementById("camPill");
+    pill.textContent = "OFFLINE";
+    pill.className   = "pill pill-offline";
+    document.getElementById("uploadHint").textContent = "Video is analysed frame-by-frame with the same stable IDs and occlusion handling.";
+    if (!silent) document.getElementById("resultText").textContent = "Counting stopped.";
+  }
+
+  function clearDetections(){
+    const overlay = document.getElementById("detectionOverlay");
+    overlay.width = overlay.clientWidth;
+    overlay.height = overlay.clientHeight;
+  }
+
+  function drawDetections(boxes){
+    const overlay = document.getElementById("detectionOverlay");
+    const rect = overlay.getBoundingClientRect();
+    const pixelRatio = window.devicePixelRatio || 1;
+    overlay.width = Math.max(1, Math.round(rect.width * pixelRatio));
+    overlay.height = Math.max(1, Math.round(rect.height * pixelRatio));
+    const ctx = overlay.getContext("2d");
+    ctx.scale(pixelRatio, pixelRatio);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) return;
+    // Match the canvas to video { object-fit: cover }, including cropped edges.
+    const scale = Math.max(rect.width / videoEl.videoWidth, rect.height / videoEl.videoHeight);
+    const renderedWidth = videoEl.videoWidth * scale, renderedHeight = videoEl.videoHeight * scale;
+    const offsetX = (rect.width - renderedWidth) / 2, offsetY = (rect.height - renderedHeight) / 2;
+    ctx.lineWidth = 2.5; ctx.font = "700 12px DM Sans, sans-serif";
+    boxes.forEach((box, index) => {
+      const x = offsetX + box.x1 * renderedWidth, y = offsetY + box.y1 * renderedHeight;
+      const w = (box.x2 - box.x1) * renderedWidth, h = (box.y2 - box.y1) * renderedHeight;
+      ctx.strokeStyle = "#36f59a"; ctx.fillStyle = "#36f59a";
+      ctx.strokeRect(x, y, w, h);
+      const label = `ID ${box.track_id || index + 1} · ${Math.round((box.confidence || 0) * 100)}%`;
+      const labelWidth = ctx.measureText(label).width + 10;
+      ctx.fillRect(x, Math.max(0, y - 20), labelWidth, 19);
+      ctx.fillStyle = "#071827"; ctx.fillText(label, x + 5, Math.max(13, y - 6));
+    });
+  }
+
+  /* ── SYNC UI WITH YOLO RESULT ── */
+  function syncCountUI(data) {
+    const count  = Number(data.count  || 0);
+    const status = data.status || "Unknown";
+
+    document.getElementById("scanCount").textContent  = scansDone;
+    document.getElementById("scanCount2").textContent = scansDone;
+    document.getElementById("countValue").textContent = count;
+    document.getElementById("lastCount").textContent  = count;
+    document.getElementById("resultText").textContent = `${count} passengers detected`;
+
+    const countCard = document.getElementById("countCard");
+    const lastCard  = document.getElementById("lastCountCard");
+    const crowdBar  = document.getElementById("crowdBar");
+    const crowdPill = document.getElementById("crowdPill");
+
+    // Reset classes
+    countCard.className = "stat-card";
+    lastCard.className  = "stat-card";
+
+    // Apply color based on YOLO crowd status
+    if (status === "Low") {
+      countCard.classList.add("green");
+      crowdBar.style.width      = "25%";
+      crowdBar.style.background = "var(--green)";
+      crowdPill.textContent     = "🟢 Low";
+      crowdPill.className       = "pill pill-active";
+      document.getElementById("crowdValue").textContent = "Low";
+      document.getElementById("crowdHint").textContent  = "Bus is comfortable — great time to board.";
+
+    } else if (status === "Medium") {
+      countCard.classList.add("yellow");
+      crowdBar.style.width      = "60%";
+      crowdBar.style.background = "var(--yellow)";
+      crowdPill.textContent     = "🟡 Medium";
+      crowdPill.className       = "pill pill-waiting";
+      document.getElementById("crowdValue").textContent = "Medium";
+      document.getElementById("crowdHint").textContent  = "Moderately busy — still boardable.";
+
+    } else if (status.includes("High")) {
+      countCard.classList.add("red");
+      crowdBar.style.width      = "92%";
+      crowdBar.style.background = "var(--red)";
+      crowdPill.textContent     = "🔴 High";
+      crowdPill.className       = "pill pill-offline";
+      document.getElementById("crowdValue").textContent = "High";
+      document.getElementById("crowdHint").textContent  = "Bus is crowded — consider next bus.";
+
+    } else {
+      crowdBar.style.width      = "0%";
+      crowdPill.textContent     = "—";
+      crowdPill.className       = "pill pill-offline";
+      document.getElementById("crowdValue").textContent = "Waiting…";
+      document.getElementById("crowdHint").textContent  = "Press Start Counting to begin.";
+    }
+  }
+</script>
+</body>
+</html>
+

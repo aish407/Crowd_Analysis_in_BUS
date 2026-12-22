@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Admin Panel</title>
+
+<style>
+
+body{
+font-family:Segoe UI;
+background:#f0f4ff;
+padding:30px;
+}
+
+.container{
+background:white;
+padding:25px;
+width:min(760px, calc(100% - 40px));
+margin:auto;
+border-radius:10px;
+box-shadow:0 0 10px rgba(0,0,0,0.2);
+}
+
+.live-panel { margin-top: 28px; border-top: 1px solid #dce4f7; padding-top: 18px; }
+.live-panel h2 { margin: 0 0 6px; }
+.live-note { color: #5f6f89; margin: 0 0 14px; }
+.empty-state { color: #5f6f89; padding: 12px 0; }
+.bus-status { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+.status-card { border:1px solid #dce4f7; border-radius:8px; padding:12px; }
+.status-card strong { display:block; font-size:16px; }
+.status-card span { display:block; margin-top:5px; color:#43516a; }
+.low { border-left:5px solid #1e9b54; }.medium { border-left:5px solid #d59600; }.high { border-left:5px solid #d64040; }
+
+input,select{
+width:100%;
+padding:8px;
+margin-top:8px;
+border-radius:5px;
+border:1px solid #ccc;
+}
+
+button{
+margin-top:10px;
+padding:10px;
+width:100%;
+background:#1a73e8;
+color:white;
+border:none;
+border-radius:5px;
+cursor:pointer;
+}
+
+.stopRow{
+display:flex;
+gap:5px;
+margin-top:5px;
+}
+
+.stopRow input{
+flex:1;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Add Bus Route</h2>
+
+<select id="busType">
+<option>MTC</option>
+<option>Deluxe</option>
+</select>
+
+<input type="text" id="busNumber" placeholder="Bus Number">
+
+<input type="text" id="startLocation" placeholder="Start Location">
+
+<h3>Stops</h3>
+
+<div id="stops"></div>
+
+<button onclick="addStop()">Add Stop</button>
+
+<input type="text" id="destination" placeholder="Destination">
+
+<button onclick="submitBus()">Submit Bus</button>
+
+<section class="live-panel">
+<h2>Live Crowd Monitoring</h2>
+<p class="live-note">Current passenger counts reported from active driver cameras.</p>
+<div id="busStatus" class="empty-state">Waiting for an active bus camera…</div>
+</section>
+
+</div>
+
+<script>
+
+var stopCount=0;
+
+function addStop(){
+
+stopCount++;
+
+var div=document.createElement("div");
+div.className="stopRow";
+
+div.innerHTML=`
+<input type="text" placeholder="Stop Name">
+<input type="text" placeholder="Latitude">
+<input type="text" placeholder="Longitude">
+`;
+
+document.getElementById("stops").appendChild(div);
+
+}
+
+function submitBus(){
+
+let busNo=document.getElementById("busNumber").value;
+let busType=document.getElementById("busType").value;
+
+let stopRows=document.querySelectorAll("#stops .stopRow");
+
+let stops=[];
+
+stopRows.forEach(row=>{
+
+let inputs=row.querySelectorAll("input");
+
+stops.push({
+name:inputs[0].value,
+lat:parseFloat(inputs[1].value),
+lon:parseFloat(inputs[2].value)
+});
+
+});
+
+fetch("/add_bus",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+type:busType,
+busNo:busNo,
+start:document.getElementById("startLocation").value,
+stops:stops,
+destination:document.getElementById("destination").value
+})
+})
+.then(res=>res.json())
+.then(data=>{
+alert("Bus Added Successfully");
+});
+
+}
+
+function refreshLiveCrowd(){
+fetch("/all_bus_status")
+.then(res=>res.json())
+.then(buses=>{
+const panel=document.getElementById("busStatus");
+if(!buses.length){
+  panel.className="empty-state";
+  panel.textContent="Waiting for an active bus camera…";
+  return;
+}
+panel.className="bus-status";
+panel.innerHTML=buses.map(bus=>{
+  const level=(bus.status||"Unknown").toLowerCase();
+  const css=["low","medium","high"].includes(level) ? level : "";
+  return `<article class="status-card ${css}"><strong>🚌 ${bus.bus_no}</strong><span>${bus.passenger_count} passengers</span><span>${bus.status}</span></article>`;
+}).join("");
+})
+.catch(()=>{});
+}
+
+refreshLiveCrowd();
+setInterval(refreshLiveCrowd, 1000);
+
+</script>
+
+</body>
+</html>
